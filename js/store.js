@@ -74,6 +74,11 @@ export async function loadSettings() {
   return mergeDefaults(cloneDefaults(), stored);
 }
 
+/** 用默认值补齐外部导入的配置 */
+export function normalizeSettings(value) {
+  return mergeDefaults(cloneDefaults(), value);
+}
+
 const persistSettings = debounceAsync(async (value) => {
   await writeKey(SETTINGS_KEY, LOCAL_SETTINGS_KEY, value, hasSync);
 }, 350);

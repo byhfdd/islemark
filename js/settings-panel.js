@@ -1,13 +1,16 @@
 import { BACKGROUND_PRESETS, FONT_COLORS, LAYOUT_PRESETS, SYSTEM_SHORTCUT_DEFS } from './constants.js';
 import { el, svgIcon, debounce } from './util.js';
 
-export function createSettingsPanel({ getSettings, onChange, onReset, onWallpaperChange, onRemoveWallpaper, onExport }) {
+export function createSettingsPanel({ getSettings, onChange, onReset, onWallpaperChange, onRemoveWallpaper, onExport, onImport }) {
   const drawer = document.getElementById('settingsDrawer');
   const scrim = document.getElementById('drawerScrim');
   const body = document.getElementById('drawerBody');
   const closeBtn = document.getElementById('drawerClose');
   const resetBtn = document.getElementById('resetBtn');
   const exportBtn = document.getElementById('exportBtn');
+  const importBtn = document.getElementById('importBtn');
+  const importFile = document.getElementById('importFile');
+  const statusEl = document.getElementById('drawerStatus');
 
   let settings = getSettings();
   let presetCards = [];
@@ -760,6 +763,33 @@ export function createSettingsPanel({ getSettings, onChange, onReset, onWallpape
   exportBtn.addEventListener('click', () => {
     if (onExport) onExport();
   });
+
+  let statusTimer = 0;
+  function showStatus(text, isError) {
+    if (!statusEl) return;
+    clearTimeout(statusTimer);
+    statusEl.textContent = text;
+    statusEl.classList.toggle('error', !!isError);
+    statusEl.hidden = false;
+    statusTimer = setTimeout(() => {
+      statusEl.hidden = true;
+    }, 4000);
+  }
+
+  importBtn.addEventListener('click', () => importFile.click());
+  importFile.addEventListener('change', async () => {
+    const file = importFile.files && importFile.files[0];
+    importFile.value = '';
+    if (!file || !onImport) return;
+    const result = await onImport(file);
+    if (result && result.ok) {
+      showStatus('配置已导入', false);
+      build();
+    } else {
+      showStatus((result && result.message) || '导入失败', true);
+    }
+  });
+
   let resetArmed = false;
   let resetTimer = 0;
   const resetLabel = resetBtn.querySelector('span');

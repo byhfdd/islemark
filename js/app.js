@@ -1,5 +1,5 @@
 import { BACKGROUND_PRESETS, QUOTES, SYSTEM_SHORTCUT_DEFS, shortcutUrl } from './constants.js';
-import { loadSettings, saveSettings, loadWallpaper, saveWallpaper, clearWallpaper, cloneSettings } from './store.js';
+import { loadSettings, saveSettings, loadWallpaper, saveWallpaper, clearWallpaper, cloneSettings, normalizeSettings } from './store.js';
 import { fetchTiles, updateBookmarkNode } from './bookmarks.js';
 import { createGrid } from './grid.js';
 import { createFolderPanel } from './folder-panel.js';
@@ -439,6 +439,45 @@ function exportConfig() {
   URL.revokeObjectURL(url);
 }
 
+async function importConfig(file) {
+  let payload;
+  try {
+    payload = JSON.parse(await file.text());
+  } catch {
+    return { ok: false, message: '配置文件不是有效的 JSON' };
+  }
+  if (
+    !payload ||
+    payload.format !== 'bookmark-newtab-config' ||
+    !payload.settings ||
+    typeof payload.settings !== 'object' ||
+    Array.isArray(payload.settings)
+  ) {
+    return { ok: false, message: '不是有效的配置文件' };
+  }
+
+  const next = normalizeSettings(payload.settings);
+  Object.keys(state.settings).forEach((key) => delete state.settings[key]);
+  Object.assign(state.settings, next);
+
+  if (typeof payload.wallpaper === 'string' && payload.wallpaper) {
+    state.wallpaper = payload.wallpaper;
+    await saveWallpaper(payload.wallpaper);
+  } else if (state.settings.background.type === 'image') {
+    state.wallpaper = null;
+    state.settings.background.type = 'preset';
+    await clearWallpaper();
+  }
+
+  applyAll();
+  updateEmpty('');
+  saveSettings(state.settings);
+  if (search) search.sync();
+  lastShowOther = state.settings.features.showOtherBookmarks;
+  refreshBookmarks();
+  return { ok: true };
+}
+
 async function init() {
   state.settings = await loadSettings();
   state.wallpaper = await loadWallpaper();
@@ -458,6 +497,7 @@ async function init() {
     onWallpaperChange,
     onRemoveWallpaper,
     onExport: exportConfig,
+    onImport: importConfig,
   });
 
   applyAll();

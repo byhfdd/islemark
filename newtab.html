@@ -106,16 +106,22 @@
       </button>
     </header>
     <div id="drawerBody" class="drawer-body"></div>
+    <p id="drawerStatus" class="drawer-status" hidden></p>
     <footer class="drawer-foot">
       <button id="exportBtn" class="ghost-btn" type="button">
         <svg class="icon"><use href="#i-download"></use></svg>
         <span>导出配置</span>
+      </button>
+      <button id="importBtn" class="ghost-btn" type="button">
+        <svg class="icon"><use href="#i-upload"></use></svg>
+        <span>导入配置</span>
       </button>
       <button id="resetBtn" class="ghost-btn" type="button">
         <svg class="icon"><use href="#i-reset"></use></svg>
         <span>恢复默认</span>
       </button>
     </footer>
+    <input id="importFile" type="file" accept="application/json,.json" hidden>
   </aside>
 
   <svg class="svg-sprite" aria-hidden="true" focusable="false">
